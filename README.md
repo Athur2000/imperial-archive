@@ -1,74 +1,85 @@
-## Estrutura
+# ⚔️ IMPERIAL ARCHIVES
+### Campaign Management System — Warhammer 40,000 RPG
 
-- `app/Controllers`: controladores
-- `app/Core`: núcleo MVC, sessão, autorização e segurança
-- `app/Models`: acesso a dados com PDO
-- `app/Services`: regras de negócio
-- `app/Views`: templates
-- `config`: configuração
-- `database`: SQL de criação e dados iniciais
-- `assets`: arquivos públicos, incluindo CSS, JavaScript e uploads
-- `routes`: registro centralizado das rotas
-- `tests`: testes de funcionalidades
+<p align="center">
+  **THE EMPEROR PROTECTS.**
+</p>
 
-## Recursos da fase atual
+<p align="center">
+  Uma plataforma independente para gerenciamento, organização e execução de campanhas de RPG de mesa ambientadas no universo de Warhammer 40,000.
+</p>
 
-- Estrutura MVC segura
-- Autenticação com senha criptografada e sessão regenerada
-- CSRF em formulários
-- Perfis administrador, mestre e jogador
-- Imperial Command Center com seleção/criação de mesas e indicadores por campanha
-- Gerenciamento por campanha de personagens e aprovação, missões com participantes e NPCs, inventário, NPCs, registros, sessões, segredos, jogadores, convites e configurações
-- Verificação de papel e propriedade da campanha nos controladores, sem depender de itens ocultos na interface
-- Cadastro de usuários com e-mail globalmente único; jogadores são vinculados à mesa atual e somente administradores podem criar contas de mestre
-- Entrada do jogador na campanha por ficha obrigatória e única; fichas reprovadas podem ser corrigidas e reenviadas, e rolagens ficam liberadas enquanto aguardam aprovação
-- Classe/função da ficha escolhida em uma lista específica da facção, validada também no servidor; os arquétipos são adaptações de jogo inspiradas nas descrições oficiais de [Warhammer 40,000](https://warhammer40000.com/the-armies/)
-- Vida e Vigor com expressões configuradas pelo mestre para cada facção; jogadores podem rolar novamente enquanto a ficha estiver pendente, mudanças de regra/facção limpam resultados pendentes e o mestre acompanha/ajusta o valor atual
-- Convites de uso único com validade de sete dias
-- Rolagens associadas à campanha, com histórico e visibilidade pública, privada ou exclusiva do mestre
-- Anexos de registros armazenados fora da pasta pública; downloads passam por autorização da campanha. Formatos aceitos: PDF, JPG, PNG, WEBP e TXT, até 10 MB
-- Enciclopédia pública de facções
-- Cadastro administrativo de facções
-- Adeptus Custodes registrado como facção restrita
-- Rolagens D4, D6, D8, D10, D12, D20 e D100 calculadas no servidor
-- Histórico persistido de rolagens
+---
 
-## Testes
+## 🛡️ Sobre o Projeto
 
-Execute a verificação sintática:
+O **Imperial Archives** é um sistema web desenvolvido para auxiliar Mestres e Jogadores na administração de campanhas de RPG de mesa inspiradas no universo de Warhammer 40,000.
 
-```powershell
-Get-ChildItem -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName }
-```
+A plataforma centraliza ferramentas essenciais para a experiência de jogo, permitindo administrar personagens, facções, missões, inventários, sessões, registros, segredos e rolagens de dados em um único ambiente.
 
-Testes de integração do painel (com MySQL local configurado):
+O projeto busca oferecer uma experiência organizada, segura e flexível, respeitando a autonomia do Mestre na configuração das regras e no gerenciamento de sua campanha.
 
-```powershell
-php tests\CampaignDashboardTest.php
-php tests\AdminDashboardViewTest.php
-php tests\AdminModuleViewsTest.php
-php tests\CampaignCharacterLimitTest.php
-php tests\CampaignVitalTest.php
-php tests\CampaignSecretMessageTest.php
-php tests\FactionRoleCatalogTest.php
-php tests\FactionRoleValidationTest.php
-php tests\CampaignDiceRollTest.php
-php tests\CampaignInventoryTest.php
-php tests\CampaignMemberTest.php
-php tests\CampaignMissionRelationsTest.php
-php tests\RouterBasePathTest.php
-php tests\UserAccountTest.php
-php tests\DiceExpressionTest.php
-```
+## 🎯 Objetivos
 
-Teste manual:
+- Centralizar o gerenciamento de campanhas de RPG.
+- Facilitar a comunicação e a organização entre Mestres e Jogadores.
+- Automatizar mecânicas de jogo, como rolagens, Vida e Vigor.
+- Oferecer ferramentas administrativas para controle das campanhas.
+- Proporcionar uma experiência imersiva inspirada no universo de Warhammer 40,000.
 
-1. Abra a Home e confirme as facções vindas do banco.
-2. Entre com o administrador inicial.
-3. Cadastre um jogador pelo painel.
-4. Abra uma facção e confirme os dados detalhados.
-5. Execute `2d6+3`, `1d20`, `2d20 adv` e `2d20 dis`.
-6. Confirme que o histórico aparece e que rolagens privadas não são exibidas a jogadores.
-7. Cadastre uma missão com personagem aprovado e NPC; confirme os vínculos após salvar e editar.
-8. Anexe um PDF a um registro; confirme que o download só funciona para um mestre da campanha.
-9. Em Arquivos secretos, envie uma mensagem para um jogador e confirme que ela aparece somente na mesa desse jogador.
+---
+
+## ⚙️ Funcionalidades
+
+### 🏛️ Imperial Command Center
+
+Painel central de gerenciamento que permite:
+
+- Selecionar campanhas existentes.
+- Criar novas mesas.
+- Visualizar indicadores e informações por campanha.
+- Acessar os módulos administrativos de cada mesa.
+
+### 👥 Sistema de usuários e permissões
+
+A plataforma possui três níveis de acesso:
+
+| Perfil | Responsabilidade |
+|---|---|
+| Administrador | Gerenciamento global do sistema, usuários e facções. |
+| Mestre | Administração de campanhas, personagens e jogadores. |
+| Jogador | Participação nas campanhas e gerenciamento do próprio personagem. |
+
+Recursos de segurança e controle:
+
+- Autenticação com senhas criptograficamente protegidas.
+- Regeneração de sessão após autenticação.
+- Proteção CSRF em formulários.
+- Verificação de permissões diretamente nos controladores.
+- Validação de propriedade da campanha.
+- Controle de acesso independente dos elementos visuais da interface.
+
+### 📜 Gerenciamento de campanhas
+
+Cada campanha possui seus próprios recursos e informações:
+
+- Personagens e aprovação de fichas.
+- Missões e participantes.
+- NPCs.
+- Inventários.
+- Registros e documentos.
+- Sessões.
+- Segredos.
+- Jogadores.
+- Convites.
+- Configurações individuais.
+
+Os dados são associados à respectiva campanha, respeitando as permissões de acesso.
+
+### 📝 Sistema de personagens
+
+- Entrada na campanha mediante criação obrigatória de ficha.
+- Uma ficha por jogador em cada campanha.
+- Aprovação ou reprovação pelo Mestre.
+- Possibilidade de corrigir e reenviar fichas reprovadas.
+- Rolagens liberadas enquanto a ficha
