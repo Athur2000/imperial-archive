@@ -1,0 +1,1 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>403</title><link rel="stylesheet" href="<?= APP_BASE ?>/assets/css/app.css"></head><body><main class="error-page"><h1>403</h1><p>Autorização insuficiente.</p><a class="button button-gold" href="<?= APP_BASE ?>/">Retornar à entrada</a></main></body></html>
