@@ -1,135 +1,152 @@
-# Imperial Archives
+# ⚔️ Imperial Archives
 
-Sistema web em MVC para gerenciar campanhas de RPG ambientadas em Warhammer 40.000.
+<p align="center">
+  <strong>Uma plataforma para gerenciamento de campanhas de RPG ambientadas no universo de Warhammer 40,000.</strong>
+</p>
 
-## Requisitos
+<p align="center">
+  <img src="https://img.shields.io/badge/PHP-Backend-777BB4?logo=php&logoColor=white" />
+  <img src="https://img.shields.io/badge/MySQL-Database-4479A1?logo=mysql&logoColor=white" />
+  <img src="https://img.shields.io/badge/Architecture-MVC-blue" />
+  <img src="https://img.shields.io/badge/Status-In%20Development-orange" />
+</p>
 
-- Windows com XAMPP
-- PHP 8.2 ou superior
-- Apache com mod_rewrite
-- MySQL 8 ou MariaDB compatível
-- Extensões PHP: PDO_MySQL, mbstring e fileinfo
+---
 
-## Instalação no XAMPP
+## 📜 Sobre o Projeto
 
-1. Coloque a pasta do projeto em `C:\xampp\htdocs\IMPERIAL ARCHIVES`.
-2. Inicie Apache e MySQL pelo painel do XAMPP.
-3. Crie o banco e carregue os dados iniciais:
+**Imperial Archives** é uma aplicação web desenvolvida para centralizar e organizar campanhas de RPG de mesa, oferecendo ferramentas para Mestres e Jogadores administrarem suas experiências dentro do universo de Warhammer 40,000.
 
-```powershell
-& "C:\xampp\mysql\bin\mysql.exe" -u root --default-character-set=utf8mb4 < "C:\xampp\htdocs\IMPERIAL ARCHIVES\database\schema.sql"
-& "C:\xampp\mysql\bin\mysql.exe" -u root --default-character-set=utf8mb4 < "C:\xampp\htdocs\IMPERIAL ARCHIVES\database\seed.sql"
-```
+O projeto busca proporcionar um ambiente organizado, seguro e funcional, reunindo gerenciamento de campanhas, personagens, missões, inventários, registros e sistemas de rolagem de dados em uma única plataforma.
 
-4. Acesse `http://localhost/IMPERIAL%20ARCHIVES/`.
+Inspirado na atmosfera e na complexidade do universo de Warhammer 40K, o Imperial Archives combina identidade visual temática com funcionalidades voltadas à organização e administração de campanhas.
 
-Para atualizar uma instalação existente, faça backup do banco e aplique `database/migrations/2026_12_11_command_center.sql`, `database/migrations/2026_12_11_player_character_limit.sql`, `database/migrations/2026_12_11_character_vitals.sql`, `database/migrations/2026_12_11_campaign_secret_messages.sql`, `database/migrations/2026_12_12_character_status_expansion.sql` e `database/migrations/2026_12_29_security_and_indexes.sql`, nessa ordem. A migração de limite de fichas exige que não haja jogadores com fichas duplicadas na mesma campanha.
-Para aceitar anexos de até 10 MB, configure `upload_max_filesize=10M` e `post_max_size=12M` no `php.ini` usado pelo Apache e reinicie o serviço.
+## 🎯 Objetivos
 
-## Configuração
+- Centralizar o gerenciamento de campanhas de RPG.
+- Facilitar a comunicação e organização entre Mestres e Jogadores.
+- Oferecer ferramentas para administração de personagens e missões.
+- Garantir controle de acesso e proteção das informações.
+- Criar uma estrutura expansível para futuras funcionalidades.
 
-O arquivo `config/database.php` aceita as variáveis de ambiente `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD`. Os padrões são adequados ao XAMPP local:
+## ⚙️ Funcionalidades
 
-- Host: `127.0.0.1`
-- Porta: `3306`
-- Banco: `imperial_archives`
-- Usuário: `root`
-- Senha: vazia
+### 🏛️ Imperial Command Center
+Painel central de gerenciamento, oferecendo acesso às principais funcionalidades e informações da plataforma.
 
-## Publicação no InfinityFree
+### 🎲 Gerenciamento de Campanhas
+- Criação e administração de mesas.
+- Configuração de regras e parâmetros personalizados.
+- Gerenciamento de jogadores e convites.
+- Controle de privacidade e permissões.
+- Administração de sessões e campanhas.
 
-1. Crie o banco MySQL pelo painel da hospedagem e registre o nome do banco, usuário, senha e host exibidos pelo painel.
-2. Envie o conteúdo da raiz do projeto para `htdocs/`, incluindo `index.php`, `.htaccess`, `app/`, `assets/`, `config/`, `database/` e `routes/`.
-3. Não envie `tests/`.
-4. No phpMyAdmin da hospedagem, selecione primeiro o banco criado no painel e importe `database/schema.sql` e depois `database/seed.sql`. Não importe o banco como `imperial_archives`; os arquivos usam automaticamente o banco selecionado no phpMyAdmin.
-5. Ajuste `config/database.php` com os dados reais do banco, ou configure as variáveis `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD` no ambiente da hospedagem.
-   Para guardar os dados fora do controle de versão, copie `config/database.local.example.php` para `config/database.local.php` no servidor e preencha os valores reais. Esse arquivo é rejeitado pelo `.htaccess` em `/config/` e não deve ser enviado como configuração pública.
-6. Confirme que o domínio principal aponta para `htdocs/`.
-7. Acesse a página principal e depois o login com as credenciais iniciais do seed.
-8. Altere a senha do administrador imediatamente após a publicação.
+### 👤 Sistema de Personagens
+- Criação e gerenciamento de fichas.
+- Sistema de aprovação de personagens pelo Mestre.
+- Possibilidade de correção e reenvio de fichas.
+- Gerenciamento de atributos e características.
+- Controle de Vida e Vigor configuráveis.
 
-No InfinityFree, o PHP pode usar `sql205.infinityfree.com` como host MySQL. Os arquivos não devem ser enviados dentro de uma pasta `public/`; esta versão usa `index.php` e `assets/` diretamente na raiz.
+### ⚔️ Sistema de Missões
+- Gerenciamento de missões.
+- Cadastro de NPCs.
+- Registro de acontecimentos.
+- Organização de informações da campanha.
 
-## Primeiro administrador
+### 🎲 Sistema de Rolagem de Dados
+- Suporte a dados de D4 até D100.
+- Processamento das rolagens no servidor.
+- Histórico de resultados.
+- Controle de visibilidade das rolagens.
+- Gerenciamento de rolagens pendentes.
 
-O seed cria:
+### 📚 Administração da Campanha
+- Gerenciamento de inventários.
+- Registro de sessões.
+- Administração de jogadores.
+- Armazenamento de informações e segredos.
+- Gerenciamento de facções e arquétipos.
+- Enciclopédia de informações do universo.
 
-- E-mail: `admin@imperial.local`
-- Senha inicial do seed: `ChangeMe-Admin1!`
+## 🛡️ Segurança
 
-Essas credenciais só valem se a conta ainda estiver com a senha do seed. Altere a senha após o primeiro login. Visitantes podem criar uma conta de jogador pela tela de login; uma conta pública nunca pode escolher o perfil de mestre. Mestres podem criar jogadores para suas mesas, mas somente administradores podem criar contas de mestre.
+A segurança é um dos pilares do desenvolvimento do Imperial Archives.
 
-## Estrutura
+A aplicação utiliza mecanismos de proteção para reduzir riscos de acesso indevido e manipulação de informações.
 
-- `app/Controllers`: controladores
-- `app/Core`: núcleo MVC, sessão, autorização e segurança
-- `app/Models`: acesso a dados com PDO
-- `app/Services`: regras de negócio
-- `app/Views`: templates
-- `config`: configuração
-- `database`: SQL de criação e dados iniciais
-- `assets`: arquivos públicos, incluindo CSS, JavaScript e uploads
-- `routes`: registro centralizado das rotas
-- `tests`: testes de funcionalidades
+Entre as medidas implementadas estão:
 
-## Recursos da fase atual
+- **Arquitetura MVC:** separação de responsabilidades entre as camadas da aplicação.
+- **Autenticação:** gerenciamento de sessões e armazenamento seguro de senhas por hash.
+- **Proteção CSRF:** validação de tokens em operações protegidas.
+- **Regeneração de sessão:** prevenção contra determinados ataques de fixação de sessão.
+- **Controle de acesso:** autorização baseada em papéis de usuário.
+- **Validação no servidor:** verificações de autorização independentes da interface.
+- **Controle de propriedade:** restrição de acesso aos recursos conforme a participação e propriedade da campanha.
+- **Proteção de arquivos:** gerenciamento de anexos com restrições de formato e tamanho.
 
-- Estrutura MVC segura
-- Autenticação com senha criptografada e sessão regenerada
-- CSRF em formulários
-- Perfis administrador, mestre e jogador
-- Imperial Command Center com seleção/criação de mesas e indicadores por campanha
-- Gerenciamento por campanha de personagens e aprovação, missões com participantes e NPCs, inventário, NPCs, registros, sessões, segredos, jogadores, convites e configurações
-- Verificação de papel e propriedade da campanha nos controladores, sem depender de itens ocultos na interface
-- Cadastro de usuários com e-mail globalmente único; jogadores são vinculados à mesa atual e somente administradores podem criar contas de mestre
-- Entrada do jogador na campanha por ficha obrigatória e única; fichas reprovadas podem ser corrigidas e reenviadas, e rolagens ficam liberadas enquanto aguardam aprovação
-- Classe/função da ficha escolhida em uma lista específica da facção, validada também no servidor; os arquétipos são adaptações de jogo inspiradas nas descrições oficiais de [Warhammer 40,000](https://warhammer40000.com/the-armies/)
-- Vida, Vigor, Sanidade, Fé, Fúria, atributos principais, status secundários, ferimentos críticos e histórico de alterações gerenciados pelo mestre e exibidos na ficha do jogador
-- Convites de uso único com validade de sete dias
-- Rolagens associadas à campanha, com histórico e visibilidade pública, privada ou exclusiva do mestre (e rolagens globais isoladas das campanhas)
-- Anexos de registros armazenados fora da pasta pública; downloads passam por autorização da campanha. Formatos aceitos: PDF, JPG, PNG, WEBP e TXT, até 10 MB
-- Enciclopédia pública de facções baseada no catálogo estático (`StaticFactionCatalog`)
-- Adeptus Custodes e Officio Assassinorum registrados como facções restritas
-- Rolagens D4, D6, D8, D10, D12, D20 e D100 calculadas no servidor (suporta de `1` a `100` dados; `adv`/`dis` exigem exatamente `2` dados)
-- Histórico persistido de rolagens
+O sistema trabalha com três níveis principais de acesso:
 
-## Testes
+| Perfil | Responsabilidade |
+|---|---|
+| Administrador | Administração geral da plataforma. |
+| Mestre | Gerenciamento de campanhas, jogadores e conteúdo das mesas. |
+| Jogador | Participação nas campanhas e gerenciamento do próprio personagem. |
 
-Execute a verificação sintática:
+## 🏗️ Arquitetura e Tecnologias
 
-```powershell
-Get-ChildItem -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName }
-```
+O Imperial Archives utiliza uma arquitetura baseada no padrão **Model-View-Controller (MVC)**, buscando manter o código organizado, modular e de fácil manutenção.
 
-Testes de integração do painel (com MySQL local configurado):
+### Tecnologias utilizadas
 
-```powershell
-php tests\CampaignDashboardTest.php
-php tests\AdminDashboardViewTest.php
-php tests\AdminModuleViewsTest.php
-php tests\CampaignCharacterLimitTest.php
-php tests\CampaignVitalTest.php
-php tests\CampaignSecretMessageTest.php
-php tests\FactionRoleCatalogTest.php
-php tests\FactionRoleValidationTest.php
-php tests\CampaignDiceRollTest.php
-php tests\CampaignInventoryTest.php
-php tests\CampaignMemberTest.php
-php tests\CampaignMissionRelationsTest.php
-php tests\RouterBasePathTest.php
-php tests\SecurityFixesTest.php
-php tests\UserAccountTest.php
-php tests\DiceExpressionTest.php
-```
+| Tecnologia | Aplicação |
+|---|---|
+| PHP | Lógica de negócio e backend. |
+| MySQL | Persistência e gerenciamento de dados. |
+| HTML5 | Estrutura das páginas. |
+| CSS3 | Estilização e identidade visual. |
+| JavaScript | Interatividade e funcionalidades dinâmicas. |
 
-Teste manual:
+### Organização arquitetural
 
-1. Abra a Home e confirme as facções carregadas do catálogo estático.
-2. Entre com o administrador inicial.
-3. Cadastre um jogador pelo painel.
-4. Abra uma facção e confirme os dados detalhados.
-5. Execute `2d6+3`, `1d20`, `2d20 adv` e `2d20 dis`.
-6. Confirme que o histórico aparece e que rolagens privadas não são exibidas a jogadores.
-7. Cadastre uma missão com personagem aprovado e NPC; confirme os vínculos após salvar e editar.
-8. Anexe um PDF a um registro; confirme que o download só funciona para um mestre da campanha.
-9. Em Arquivos secretos, envie uma mensagem para um jogador e confirme que ela aparece somente na mesa desse jogador.
+- **Models:** interação com o banco de dados e representação dos dados.
+- **Views:** apresentação das informações e interface do usuário.
+- **Controllers:** processamento das requisições e coordenação das operações.
+- **Core:** componentes centrais e infraestrutura da aplicação.
+
+## 📎 Gerenciamento de Arquivos
+
+A plataforma oferece suporte ao armazenamento de anexos utilizados nas campanhas.
+
+Formatos permitidos:
+
+- PDF
+- JPG
+- PNG
+- WEBP
+- TXT
+
+Limite de tamanho: **10 MB por arquivo**.
+
+O acesso aos arquivos é controlado de acordo com as permissões dos usuários.
+
+## 🚀 Desenvolvimento
+
+O Imperial Archives encontra-se em desenvolvimento contínuo, com foco na expansão de funcionalidades, melhoria da experiência de utilização, manutenção da arquitetura e aprimoramento dos mecanismos de segurança.
+
+Novas funcionalidades e correções são incorporadas progressivamente.
+
+## 📌 Visão do Projeto
+
+O objetivo do Imperial Archives é construir uma ferramenta completa de gerenciamento de RPG, combinando organização, flexibilidade e segurança em uma aplicação web.
+
+Mais do que uma plataforma de campanhas, o projeto representa um exercício prático de desenvolvimento de software, arquitetura MVC, gerenciamento de banco de dados, autenticação e autorização, segurança de aplicações web e organização de sistemas.
+
+---
+
+<p align="center">
+  <strong>IN THE NAME OF THE EMPEROR.</strong>
+  <br>
+  <em>Knowledge is power. Guard it well.</em>
+</p>
