@@ -16,3 +16,14 @@
         <button class="button button-gold" type="submit">Salvar configurações</button>
     </form>
 </section>
+
+<section class="command-panel danger-zone">
+    <div class="command-panel-heading"><div><p class="eyebrow">Zona permanente</p><h2>Excluir mesa</h2></div></div>
+    <p>Esta ação remove a mesa e seus dados vinculados. A operação não pode ser desfeita.</p>
+    <form method="post" action="<?= APP_BASE ?>/admin/campaign/delete" class="module-form" onsubmit="return confirm('Excluir permanentemente esta mesa e todos os dados vinculados?')">
+        <?= Csrf::field() ?>
+        <input type="hidden" name="campaign_id" value="<?= (int) $selectedCampaign['id'] ?>">
+        <label>Digite EXCLUIR para confirmar<input name="delete_confirmation" required maxlength="7" autocomplete="off"></label>
+        <button class="button button-danger" type="submit">Excluir mesa</button>
+    </form>
+</section>

@@ -17,7 +17,7 @@
     <?php foreach ($records as $record): ?><article class="record-entry">
         <div><small><?= View::escape($record['category']) ?> • <?= View::escape($record['visibility']) ?></small><h3><?= View::escape($record['title']) ?></h3></div>
         <p><?= nl2br(View::escape($record['content'])) ?></p><time><?= View::escape(date('d/m/Y H:i', strtotime($record['created_at']))) ?> • <?= View::escape($record['author_name']) ?></time>
-        <?php if (!empty($record['attachment_path'])): ?><a class="button button-outline" href="<?= APP_BASE ?>/admin/records/download?campaign_id=<?= (int) $selectedCampaign['id'] ?>&amp;record_id=<?= (int) $record['id'] ?>">Baixar anexo privado</a><?php endif ?>
+        <?php if (!empty($record['attachment_path'])): ?><a class="button button-outline" download href="<?= APP_BASE ?>/admin/records/download?campaign_id=<?= (int) $selectedCampaign['id'] ?>&amp;record_id=<?= (int) $record['id'] ?>">Baixar anexo privado</a><?php endif ?>
     </article><?php endforeach ?>
     <?php if ($records === []): ?><p class="command-empty">A cronologia ainda não possui registros.</p><?php endif ?>
 </section>

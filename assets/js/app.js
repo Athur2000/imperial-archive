@@ -80,13 +80,40 @@ function initFactionRoles() {
     });
 }
 
+function clearPollingTimers() {
+    if (window.campaignRollSyncInterval) {
+        window.clearInterval(window.campaignRollSyncInterval);
+        window.campaignRollSyncInterval = null;
+    }
+    if (window.characterStatusInterval) {
+        window.clearInterval(window.characterStatusInterval);
+        window.characterStatusInterval = null;
+    }
+    if (window.masterSyncInterval) {
+        window.clearInterval(window.masterSyncInterval);
+        window.masterSyncInterval = null;
+    }
+}
+
+function isUserEditingForm() {
+    const active = document.activeElement;
+    if (!active) return false;
+    const tag = active.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        return true;
+    }
+    return active.isContentEditable === true;
+}
+
 function initCharacterPolling() {
+    clearPollingTimers();
+
     const campaignRollSync = document.querySelector('[data-campaign-roll-sync]');
     if (campaignRollSync) {
-        if (window.campaignRollSyncInterval) window.clearInterval(window.campaignRollSyncInterval);
         const campaignId = campaignRollSync.dataset.campaignId;
         let revision = '';
         window.campaignRollSyncInterval = window.setInterval(async () => {
+            if (document.hidden) return;
             try {
                 const response = await fetch(`${window.IMPERIAL_APP_BASE || ''}/api/player/character-status?campaign_id=${encodeURIComponent(campaignId)}`, {
                     headers: { 'Accept': 'application/json' },
@@ -98,7 +125,7 @@ function initCharacterPolling() {
                     revision = data.dice_revision || '';
                     return;
                 }
-                if (revision !== (data.dice_revision || '')) {
+                if (revision !== (data.dice_revision || '') && !isUserEditingForm()) {
                     await spaNavigate(window.location.href, false);
                 }
             } catch (_) {
@@ -109,9 +136,15 @@ function initCharacterPolling() {
 
     const characterStatus = document.querySelector('[data-character-status]');
     if (characterStatus) {
-        if (window.characterStatusInterval) window.clearInterval(window.characterStatusInterval);
         const campaignId = characterStatus.dataset.campaignId;
+        if (window.characterStatusCampaignId !== campaignId) {
+            window.characterStatusCampaignId = campaignId;
+            window.characterRevision = '';
+            window.woundRevision = '';
+            window.secretMessageRevision = '';
+        }
         window.characterStatusInterval = window.setInterval(async () => {
+            if (document.hidden) return;
             try {
                 const response = await fetch(`${window.IMPERIAL_APP_BASE || ''}/api/player/character-status?campaign_id=${encodeURIComponent(campaignId)}`, {
                     headers: { 'Accept': 'application/json' },
@@ -121,24 +154,20 @@ function initCharacterPolling() {
                 const data = await response.json();
                 if (!data.character) return;
                 const characterRevision = data.revision || '';
-                if (!(window.characterRevision)) {
-                    window.characterRevision = characterRevision;
-                } else if (characterRevision !== window.characterRevision) {
-                    window.characterRevision = characterRevision;
-                    await spaNavigate(window.location.href, false);
-                    return;
-                }
                 const woundRevision = data.wound_revision || '';
-                if (!(window.woundRevision)) {
+                const messageRevision = JSON.stringify(data.secret_messages || []);
+                if (!window.characterRevision) {
+                    window.characterRevision = characterRevision;
                     window.woundRevision = woundRevision;
-                } else if (woundRevision !== window.woundRevision) {
-                    window.woundRevision = woundRevision;
-                    await spaNavigate(window.location.href, false);
+                    window.secretMessageRevision = messageRevision;
                     return;
                 }
-                const inbox = document.querySelector('.module-section .player-sheet-text');
-                const messageRevision = JSON.stringify(data.secret_messages || []);
-                if (messageRevision !== (window.secretMessageRevision || '')) {
+                const changed = characterRevision !== window.characterRevision
+                    || woundRevision !== window.woundRevision
+                    || messageRevision !== window.secretMessageRevision;
+                if (changed && !isUserEditingForm()) {
+                    window.characterRevision = characterRevision;
+                    window.woundRevision = woundRevision;
                     window.secretMessageRevision = messageRevision;
                     await spaNavigate(window.location.href, false);
                 }
@@ -146,14 +175,19 @@ function initCharacterPolling() {
                 // Keep the current view available if temporary polling fails.
             }
         }, 3000);
+    } else {
+        window.characterStatusCampaignId = null;
+        window.characterRevision = '';
+        window.woundRevision = '';
+        window.secretMessageRevision = '';
     }
 
     const masterSync = document.querySelector('[data-campaign-sync]');
     if (masterSync) {
-        if (window.masterSyncInterval) window.clearInterval(window.masterSyncInterval);
         const campaignId = masterSync.dataset.campaignId;
         let revision = '';
         window.masterSyncInterval = window.setInterval(async () => {
+            if (document.hidden) return;
             try {
                 const response = await fetch(`${window.IMPERIAL_APP_BASE || ''}/api/admin/campaign-sync?campaign_id=${encodeURIComponent(campaignId)}`, {
                     headers: { 'Accept': 'application/json' },
@@ -165,7 +199,7 @@ function initCharacterPolling() {
                     revision = data.revision;
                     return;
                 }
-                if (revision !== data.revision) {
+                if (revision !== data.revision && !isUserEditingForm()) {
                     revision = data.revision;
                     await spaNavigate(window.location.href, false);
                 }
@@ -222,6 +256,7 @@ function initSpaLinks() {
                 || event.altKey || link.target === '_blank' || link.hasAttribute('download')) return;
             const url = new URL(link.href, window.location.href);
             if (url.origin !== window.location.origin) return;
+            if (url.pathname.endsWith('/admin/records/download')) return;
             event.preventDefault();
             spaNavigate(url.href);
         });

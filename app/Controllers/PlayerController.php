@@ -141,12 +141,6 @@ final class PlayerController extends Controller
         ]);
     }
 
-    public function rollVital(): void
-    {
-        http_response_code(403);
-        $this->view('errors/403', [], null);
-    }
-
     public function createCharacter(): void
     {
         $this->requireRole('player');
@@ -174,7 +168,7 @@ final class PlayerController extends Controller
             $this->redirect('/player/campaign?campaign_id=' . $campaignId);
         }
         try {
-            $portrait = $this->storePortraitUpload($campaignId);
+            $portrait = PortraitUploadService::store();
         } catch (Throwable $exception) {
             error_log('Character portrait upload failed: ' . $exception::class . ': ' . $exception->getMessage());
             Session::flash('error', 'Não foi possível salvar a foto da ficha. Tente novamente sem a foto ou com uma imagem menor.');
@@ -195,9 +189,11 @@ final class PlayerController extends Controller
                 'experience_points' => 0,
             ]);
         } catch (DomainException $exception) {
+            PortraitUploadService::delete($portrait);
             Session::flash('error', $exception->getMessage());
             $this->redirect('/player/campaign?campaign_id=' . $campaignId);
         } catch (PDOException $exception) {
+            PortraitUploadService::delete($portrait);
             $driverCode = (int) ($exception->errorInfo[1] ?? 0);
             if ($driverCode === 1062) {
                 Session::flash('error', 'Você já possui uma ficha nesta mesa.');
@@ -214,10 +210,10 @@ final class PlayerController extends Controller
                 $this->redirect('/player/campaign?campaign_id=' . $campaignId);
             }
             error_log('Character creation database error: ' . $exception->getMessage());
-            $sqlState = is_string($exception->getCode()) ? $exception->getCode() : 'unknown';
-            Session::flash('error', 'Não foi possível salvar a ficha no banco agora. Código SQLSTATE: ' . $sqlState . ' / erro MySQL: ' . $driverCode);
+            Session::flash('error', 'Não foi possível salvar a ficha no banco agora. Tente novamente.');
             $this->redirect('/player/campaign?campaign_id=' . $campaignId);
         } catch (Throwable $exception) {
+            PortraitUploadService::delete($portrait);
             error_log('Character creation error: ' . $exception::class . ': ' . $exception->getMessage());
             Session::flash('error', 'Não foi possível concluir a ficha. Confira os dados e tente novamente.');
             $this->redirect('/player/campaign?campaign_id=' . $campaignId);
@@ -253,7 +249,13 @@ final class PlayerController extends Controller
             Session::flash('error', 'Confira os dados, escolha uma facção permitida e uma classe/função compatível.');
             $this->redirect('/player/campaign?campaign_id=' . $campaignId);
         }
-        $portrait = $this->storePortraitUpload($campaignId);
+        try {
+            $portrait = PortraitUploadService::store();
+        } catch (Throwable $exception) {
+            error_log('Rejected character portrait upload failed: ' . $exception::class . ': ' . $exception->getMessage());
+            Session::flash('error', 'Não foi possível salvar a foto da ficha. Tente novamente sem a foto ou com uma imagem menor.');
+            $this->redirect('/player/campaign?campaign_id=' . $campaignId);
+        }
         if ($portrait === false) {
             Session::flash('error', 'A foto deve ser JPG, PNG ou WEBP, com no máximo 5 MB.');
             $this->redirect('/player/campaign?campaign_id=' . $campaignId);
@@ -267,58 +269,15 @@ final class PlayerController extends Controller
             (int) Auth::id(),
             $fields
         )) {
+            if (is_string($portrait)) {
+                PortraitUploadService::delete($portrait);
+            }
             Session::flash('error', 'A ficha não pôde ser atualizada. Recarregue a mesa e tente novamente.');
             $this->redirect('/player/campaign?campaign_id=' . $campaignId);
         }
 
         Session::flash('success', 'Ficha atualizada e reenviada para aprovação.');
         $this->redirect('/player/campaign?campaign_id=' . $campaignId);
-    }
-
-    private function storePortraitUpload(int $campaignId): string|false|null
-    {
-        if (!isset($_FILES['portrait']) || !is_array($_FILES['portrait'])) {
-            return null;
-        }
-        $file = $_FILES['portrait'];
-        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-            return null;
-        }
-        if (!isset($file['error'], $file['tmp_name'], $file['size'])
-            || !is_string($file['tmp_name']) || !is_numeric($file['size'])
-            || $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-            return false;
-        }
-        if ((int) $file['size'] < 1 || (int) $file['size'] > 5 * 1024 * 1024) {
-            return false;
-        }
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $extensionByMime = [
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-        ];
-        $mime = $finfo->file($file['tmp_name']);
-        if (!is_string($mime) || !isset($extensionByMime[$mime])) {
-            return false;
-        }
-        $imageInfo = @getimagesize($file['tmp_name']);
-        if ($imageInfo === false || (int) ($imageInfo[0] ?? 0) < 1 || (int) ($imageInfo[1] ?? 0) < 1
-            || (int) $imageInfo[0] > 8000 || (int) $imageInfo[1] > 8000) {
-            return false;
-        }
-        $filename = bin2hex(random_bytes(16)) . '.' . $extensionByMime[$mime];
-        $directory = BASE_PATH . DIRECTORY_SEPARATOR . 'assets'
-            . DIRECTORY_SEPARATOR . 'uploads'
-            . DIRECTORY_SEPARATOR . 'characters';
-        if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
-            throw new RuntimeException('Não foi possível preparar o armazenamento da foto.');
-        }
-        $destination = $directory . DIRECTORY_SEPARATOR . $filename;
-        if (!move_uploaded_file($file['tmp_name'], $destination)) {
-            throw new RuntimeException('Não foi possível armazenar a foto.');
-        }
-        return APP_BASE . '/assets/uploads/characters/' . $filename;
     }
 
 

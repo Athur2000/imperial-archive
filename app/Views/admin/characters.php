@@ -17,7 +17,8 @@
     <?php foreach ($characters as $character): ?>
         <article class="command-panel entity-card">
             <div class="entity-heading">
-                <?php if ($character['portrait']): ?><img src="<?= View::escape($character['portrait']) ?>" alt="Retrato de <?= View::escape($character['name']) ?>"><?php else: ?><span class="entity-avatar">☠</span><?php endif ?>
+                <?php $portraitUrl = PortraitUploadService::resolveUrl($character['portrait'] ?? null); ?>
+                <?php if ($portraitUrl !== null): ?><img src="<?= View::escape($portraitUrl) ?>" alt="Retrato de <?= View::escape($character['name']) ?>"><?php else: ?><span class="entity-avatar">☠</span><?php endif ?>
                 <div><small><?= View::escape($character['player_name']) ?></small><h2><?= View::escape($character['name']) ?></h2><p><?= View::escape($character['faction_name'] ?? 'Sem facção') ?> • <?= View::escape($character['role_name'] ?? 'Função não definida') ?></p></div>
             </div>
             <div class="entity-tags"><span><?= View::escape($character['status']) ?></span><span class="approval-<?= View::escape($character['approval_status']) ?>"><?= View::escape($character['approval_status']) ?></span></div>

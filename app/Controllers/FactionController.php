@@ -25,11 +25,4 @@ final class FactionController extends Controller
         }
         $this->view('factions/show', ['faction' => $faction]);
     }
-
-    public function store(): void
-    {
-        http_response_code(405);
-        Session::flash('error', 'O catálogo de facções é estático.');
-        $this->redirect('/factions');
-    }
 }

@@ -1,0 +1,20 @@
+
+RewriteEngine On
+DirectoryIndex index.php
+
+Options -Indexes
+
+<FilesMatch "^(\.env.*|.*\.(bak|backup|old|sql|log))$">
+    Require all denied
+</FilesMatch>
+
+# Bloqueia acesso direto às pastas internas (raiz ou subdiretório)
+RewriteRule ^(app|config|database|routes|storage|tests)(/|$) - [F,L,NC]
+
+# Permite acesso a arquivos e diretórios existentes
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [END]
+
+# Direciona as demais requisições ao index.php
+RewriteRule ^ index.php [END]

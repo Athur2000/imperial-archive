@@ -10,12 +10,30 @@ final class Campaign
             'SELECT c.*, u.name AS gm_name
              FROM campaigns c
              JOIN users u ON u.id = c.game_master_id
+             WHERE c.status = "active"
              ORDER BY c.created_at DESC
              LIMIT :limit'
         );
-        $statement->bindValue('limit', $limit, PDO::PARAM_INT);
+        $statement->bindValue('limit', $limit * 4, PDO::PARAM_INT);
         $statement->execute();
-        return $statement->fetchAll();
+        $campaigns = [];
+        foreach ($statement->fetchAll() as $campaign) {
+            $rules = [];
+            if (is_string($campaign['rules_json'] ?? null) && $campaign['rules_json'] !== '') {
+                $decoded = json_decode($campaign['rules_json'], true);
+                if (is_array($decoded)) {
+                    $rules = $decoded;
+                }
+            }
+            $privacy = (string) ($rules['privacy'] ?? 'private');
+            if ($privacy !== 'private' && $privacy !== 'participants') {
+                $campaigns[] = $campaign;
+            }
+            if (count($campaigns) >= $limit) {
+                break;
+            }
+        }
+        return $campaigns;
     }
 
     public function managedBy(int $userId, bool $isAdmin): array
@@ -95,6 +113,32 @@ final class Campaign
             'rules_json' => json_encode($data['rules'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             'campaign_id' => $campaignId,
         ]);
+    }
+
+    public function deleteOwned(int $campaignId, int $userId, bool $isAdmin): bool
+    {
+        $db = Database::connection();
+        $db->beginTransaction();
+        try {
+            $sql = 'DELETE FROM campaigns WHERE id = :campaign_id';
+            if (!$isAdmin) {
+                $sql .= ' AND game_master_id = :user_id';
+            }
+            $statement = $db->prepare($sql);
+            $statement->bindValue('campaign_id', $campaignId, PDO::PARAM_INT);
+            if (!$isAdmin) {
+                $statement->bindValue('user_id', $userId, PDO::PARAM_INT);
+            }
+            $statement->execute();
+            $deleted = $statement->rowCount() > 0;
+            $db->commit();
+            return $deleted;
+        } catch (Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     public function settings(int $campaignId): array

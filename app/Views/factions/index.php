@@ -13,7 +13,7 @@
         <?php foreach ($factions as $faction): ?>
             <a class="faction-card" href="<?= APP_BASE ?>/faction?id=<?= (int) $faction['id'] ?>">
                 <?php if (!empty($faction['image_path'])): ?>
-                    <img class="portrait-placeholder portrait-image<?= $faction['name'] === 'Adeptus Custodes' ? ' portrait-custodes' : (in_array($faction['name'], ['Astra Militarum', 'Thousand Sons'], true) ? ' portrait-focus-top' : '') ?>" src="<?= APP_BASE ?><?= View::escape($faction['image_path']) ?>" alt="<?= View::escape($faction['name']) ?>">
+                    <img class="portrait-placeholder portrait-image<?= $faction['name'] === 'Adeptus Custodes' ? ' portrait-custodes' : (in_array($faction['name'], ['Astra Militarum', 'Thousand Sons'], true) ? ' portrait-focus-top' : ($faction['name'] === 'Inquisição' ? ' portrait-inquisition-detail' : '')) ?>" src="<?= APP_BASE ?><?= View::escape($faction['image_path']) ?>" alt="<?= View::escape($faction['name']) ?>">
                 <?php else: ?>
                     <div class="portrait-placeholder" aria-label="<?= View::escape($faction['name']) ?>">◈</div>
                 <?php endif ?>

@@ -1,14 +1,3 @@
--- ==========================================================
--- Imperial Archives - Banco de Dados Unificado (Schema + Migrações)
--- ==========================================================
-
-SET NAMES utf8mb4;
-SET FOREIGN_KEY_CHECKS = 0;
-
--- ----------------------------------------------------------
--- 1. ESTRUTURA DE TABELAS
--- ----------------------------------------------------------
-
 CREATE TABLE IF NOT EXISTS roles (
     id SMALLINT UNSIGNED PRIMARY KEY,
     name VARCHAR(30) NOT NULL UNIQUE,
@@ -293,7 +282,7 @@ CREATE TABLE IF NOT EXISTS lore_entries (
 CREATE TABLE IF NOT EXISTS dice_rolls (
     id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
     user_id INT UNSIGNED NOT NULL,
-    campaign_id INT UNSIGNED NULL,
+    campaign_id INT UNSIGNED,
     expression VARCHAR(100) NOT NULL,
     dice_type VARCHAR(10) NOT NULL,
     dice_count TINYINT UNSIGNED NOT NULL,
@@ -303,8 +292,8 @@ CREATE TABLE IF NOT EXISTS dice_rolls (
     individual_results JSON NOT NULL,
     total INT NOT NULL,
     rolled_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_dice_campaign_time (campaign_id, rolled_at),
     INDEX idx_dice_user_time (user_id, rolled_at),
+    INDEX idx_dice_campaign_time (campaign_id, rolled_at),
     INDEX idx_dice_visibility (visibility),
     CONSTRAINT fk_dice_user FOREIGN KEY (user_id) REFERENCES users(id),
     CONSTRAINT fk_dice_campaign FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE SET NULL
@@ -400,8 +389,8 @@ CREATE TABLE IF NOT EXISTS character_deaths (
     deeds TEXT,
     portrait VARCHAR(255),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_deaths_character FOREIGN KEY (character_id) REFERENCES characters(id),
-    CONSTRAINT fk_deaths_campaign FOREIGN KEY (campaign_id) REFERENCES campaigns(id)
+    CONSTRAINT fk_deaths_character FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE,
+    CONSTRAINT fk_deaths_campaign FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS notifications (
@@ -413,170 +402,3 @@ CREATE TABLE IF NOT EXISTS notifications (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
-
--- ----------------------------------------------------------
--- 2. ATUALIZAÇÕES DE COMPATIBILIDADE (CASO TABELAS JÁ EXISTAM)
--- ----------------------------------------------------------
-
-ALTER TABLE characters
-    ADD COLUMN IF NOT EXISTS portrait VARCHAR(255) NULL AFTER name,
-    ADD COLUMN IF NOT EXISTS faction_id INT UNSIGNED NULL AFTER campaign_id,
-    ADD COLUMN IF NOT EXISTS approval_status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending' AFTER status,
-    ADD COLUMN IF NOT EXISTS wound_points INT DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS corruption_points INT DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS experience_points INT DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS life_current INT UNSIGNED NULL,
-    ADD COLUMN IF NOT EXISTS life_max INT UNSIGNED NULL,
-    ADD COLUMN IF NOT EXISTS vigor_current INT UNSIGNED NULL,
-    ADD COLUMN IF NOT EXISTS vigor_max INT UNSIGNED NULL,
-    ADD COLUMN IF NOT EXISTS strength INT UNSIGNED NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS defense INT UNSIGNED NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS accuracy INT UNSIGNED NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS intelligence INT UNSIGNED NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS perception INT UNSIGNED NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS determination INT UNSIGNED NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS initiative INT UNSIGNED NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS mobility INT UNSIGNED NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS resistance INT UNSIGNED NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS luck INT UNSIGNED NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS stealth INT UNSIGNED NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS sanity_current INT UNSIGNED NOT NULL DEFAULT 100,
-    ADD COLUMN IF NOT EXISTS sanity_max INT UNSIGNED NOT NULL DEFAULT 100,
-    ADD COLUMN IF NOT EXISTS faith INT UNSIGNED NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS fury_current INT UNSIGNED NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS fury_max INT UNSIGNED NOT NULL DEFAULT 100;
-
-ALTER TABLE npcs
-    ADD COLUMN IF NOT EXISTS visibility ENUM('public','participants','gm') NOT NULL DEFAULT 'participants' AFTER status;
-
-ALTER TABLE session_logs
-    ADD COLUMN IF NOT EXISTS visibility ENUM('public','participants','gm') NOT NULL DEFAULT 'participants' AFTER is_secret;
-
--- Garante índice único (1 ficha por jogador em cada campanha)
-SET @character_unique_exists = (
-    SELECT COUNT(*)
-    FROM information_schema.statistics
-    WHERE table_schema = DATABASE()
-      AND table_name = 'characters'
-      AND index_name = 'uq_characters_campaign_user'
-);
-SET @add_character_unique_sql = IF(
-    @character_unique_exists = 0,
-    'ALTER TABLE characters ADD UNIQUE KEY uq_characters_campaign_user (campaign_id, user_id)',
-    'SELECT 1'
-);
-PREPARE add_character_unique_statement FROM @add_character_unique_sql;
-EXECUTE add_character_unique_statement;
-DEALLOCATE PREPARE add_character_unique_statement;
-
--- Garante índice de campanha + tempo na tabela dice_rolls
-SET @dice_campaign_idx_exists = (
-    SELECT COUNT(*)
-    FROM information_schema.statistics
-    WHERE table_schema = DATABASE()
-      AND table_name = 'dice_rolls'
-      AND index_name = 'idx_dice_campaign_time'
-);
-SET @add_dice_campaign_idx_sql = IF(
-    @dice_campaign_idx_exists = 0,
-    'ALTER TABLE dice_rolls ADD INDEX idx_dice_campaign_time (campaign_id, rolled_at)',
-    'SELECT 1'
-);
-PREPARE add_dice_campaign_idx_statement FROM @add_dice_campaign_idx_sql;
-EXECUTE add_dice_campaign_idx_statement;
-DEALLOCATE PREPARE add_dice_campaign_idx_statement;
-
--- ----------------------------------------------------------
--- 3. RECUPERAÇÃO DE FACÇÕES EM FICHAS ANTIGAS
--- ----------------------------------------------------------
-
-UPDATE characters c
-JOIN factions f ON f.name = 'Adeptus Astartes'
-SET c.faction_id = f.id
-WHERE (c.faction_id IS NULL OR c.faction_id = 0)
-  AND c.role_name IN (
-    'Dano — Marine de Assalto','Dano — Devastador','Defesa — Linha de frente',
-    'Infiltração — Batedor ou Vanguard','Suporte — Apotecário',
-    'Suporte psíquico — Bibliotecário','Suporte técnico — Tecnomarine',
-    'Comando — Sargento ou Capitão'
-  );
-
-UPDATE characters c JOIN factions f ON f.name = 'Astra Militarum'
-SET c.faction_id = f.id
-WHERE (c.faction_id IS NULL OR c.faction_id = 0)
-  AND c.role_name IN (
-    'Dano — Infantaria','Dano — Armas pesadas','Dano — Atirador de elite',
-    'Defesa — Tripulante de blindado','Reconhecimento — Batedor',
-    'Suporte — Médico de campo','Comando — Oficial de regimento'
-  );
-
-UPDATE characters c JOIN factions f ON f.name = 'Adepta Sororitas'
-SET c.faction_id = f.id
-WHERE (c.faction_id IS NULL OR c.faction_id = 0)
-  AND c.role_name IN (
-    'Dano — Irmã de Batalha','Dano corpo a corpo — Repentia',
-    'Dano pesado — Retributora','Assalto móvel — Serafim',
-    'Suporte — Hospitaleira','Suporte e liderança — Dialogus ou Canonesa'
-  );
-
-UPDATE characters c JOIN factions f ON f.name = 'Adeptus Mechanicus'
-SET c.faction_id = f.id
-WHERE (c.faction_id IS NULL OR c.faction_id = 0)
-  AND (c.role_name IN (
-    'Dano à distância — Skitarii Ranger','Dano de assalto — Skitarii Vanguard',
-    'Dano corpo a corpo — Sicarian ou Electro-sacerdote','Infiltração — Sicarian Infiltrador',
-    'Suporte técnico — Enginseer','Comando e tecnologia — Tecno-sacerdote',
-    'Dano pesado — Kataphron'
-  ) OR c.role_name LIKE '%Skitarii%'
-     OR c.role_name LIKE '%Skitari%'
-     OR c.role_name LIKE '%Sicarian%'
-     OR c.role_name LIKE '%Enginseer%'
-     OR c.role_name LIKE '%Kataphron%'
-  );
-
-UPDATE characters c JOIN factions f ON f.name = 'Adeptus Custodes'
-SET c.faction_id = f.id
-WHERE (c.faction_id IS NULL OR c.faction_id = 0)
-  AND c.role_name IN (
-    'Dano corpo a corpo — Guarda Custódio','Defesa — Custódio Warden',
-    'Dano pesado — Terminator Allarus','Comando — Shield-Captain',
-    'Suporte e liderança — Vexilus Praetor'
-  );
-
-UPDATE characters c JOIN factions f ON f.name = 'Inquisição'
-SET c.faction_id = f.id
-WHERE (c.faction_id IS NULL OR c.faction_id = 0)
-  AND c.role_name IN (
-    'Comando — Inquisidor','Dano — Agente de campo',
-    'Infiltração — Acólito ou Operativo','Dano psíquico — Psíquico sancionado',
-    'Suporte — Especialista ou Analista','Investigação — Interrogador'
-  );
-
-UPDATE characters c JOIN factions f ON f.name = 'Officio Assassinorum'
-SET c.faction_id = f.id
-WHERE (c.faction_id IS NULL OR c.faction_id = 0)
-  AND c.role_name IN (
-    'Dano à distância — Vindicare','Infiltração e disfarce — Callidus',
-    'Dano de assalto — Eversor','Controle antipsíquico — Culexus'
-  );
-
-UPDATE characters c JOIN factions f ON f.name = 'Imperial Knights'
-SET c.faction_id = f.id
-WHERE (c.faction_id IS NULL OR c.faction_id = 0)
-  AND c.role_name IN (
-    'Dano à distância — Knight Errant','Dano corpo a corpo — Knight Gallant',
-    'Dano pesado — Knight Crusader','Defesa — Knight Warden',
-    'Batedor móvel — Armiger','Comando — Cavaleiro nobre'
-  );
-
-UPDATE characters c JOIN factions f ON f.name = 'Thousand Sons'
-SET c.faction_id = f.id
-WHERE (c.faction_id IS NULL OR c.faction_id = 0)
-  AND c.role_name IN (
-    'Dano — Feiticeiro','Controle psíquico — Manipulador do Warp',
-    'Suporte — Ritualista ou Cabalista','Dano à distância — Guerreiro Rubrica',
-    'Defesa — Terminator Scarab Occult','Assalto — Mutante Tzaangor'
-  );
-
-SET FOREIGN_KEY_CHECKS = 1;
-```[cite: 2, 3, 4, 5, 6, 7, 8, 9, 10]

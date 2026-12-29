@@ -14,10 +14,10 @@ require_once BASE_PATH . '/app/Core/Controller.php';
 require_once BASE_PATH . '/app/Core/Router.php';
 require_once BASE_PATH . '/app/Services/DiceExpression.php';
 require_once BASE_PATH . '/app/Services/FactionRoleCatalog.php';
+require_once BASE_PATH . '/app/Services/PortraitUploadService.php';
 require_once BASE_PATH . '/app/Services/StaticFactionCatalog.php';
 
 require_once BASE_PATH . '/app/Models/User.php';
-require_once BASE_PATH . '/app/Models/Faction.php';
 require_once BASE_PATH . '/app/Models/Campaign.php';
 require_once BASE_PATH . '/app/Models/DiceRoll.php';
 require_once BASE_PATH . '/app/Models/CampaignCharacter.php';
@@ -48,6 +48,14 @@ require_once BASE_PATH . '/app/Controllers/PlayerController.php';
 require_once BASE_PATH . '/routes/web.php';
 
 Session::start();
+
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header('X-Frame-Options: DENY');
+header('Content-Security-Policy: default-src \'self\'; img-src \'self\' data:; style-src \'self\' \'unsafe-inline\'; script-src \'self\' \'unsafe-inline\'; frame-ancestors \'none\'; base-uri \'self\'; form-action \'self\'');
+if ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')) {
+    header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+}
 
 try {
     $router->dispatch(

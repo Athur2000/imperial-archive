@@ -26,8 +26,17 @@ final class AuthController extends Controller
             Session::flash('error', 'Informe um e-mail válido e uma senha.');
             $this->redirect('/login');
         }
-
-        $user = $this->users->findByEmail($email);
+        try {
+            $user = $this->users->findByEmail($email);
+        } catch (PDOException $exception) {
+            error_log('Login: falha ao consultar o banco: ' . $exception->getMessage());
+            Session::flash('error', 'Não foi possível consultar o banco agora. Tente novamente.');
+            $this->redirect('/login');
+        }
+        if (!is_array($user) || !isset($user['password_hash']) || !is_string($user['password_hash'])) {
+            Session::flash('error', 'Credenciais inválidas.');
+            $this->redirect('/login');
+        }
         if ($user === null || !password_verify($password, $user['password_hash'])) {
             Session::flash('error', 'Credenciais inválidas.');
             $this->redirect('/login');
@@ -52,8 +61,6 @@ final class AuthController extends Controller
 
     public function register(): void
     {
-        error_log('REGISTER: entrou no controller');
-        error_log('REGISTER: antes da validacao');
         $this->validateCsrf();
 
         $name = is_string($_POST['name'] ?? null) ? trim($_POST['name']) : '';
@@ -74,33 +81,34 @@ final class AuthController extends Controller
             Session::flash('error', 'A senha precisa ter pelo menos 8 caracteres, uma letra maiúscula, uma minúscula e um número.');
             $this->redirect('/register');
         }
-        if ($this->users->emailExists($email)) {
-            Session::flash('error', 'Este e-mail já está cadastrado. Os e-mails são únicos no sistema.');
+        try {
+            if ($this->users->emailExists($email)) {
+                Session::flash('error', 'Este e-mail já está cadastrado. Os e-mails são únicos no sistema.');
+                $this->redirect('/register');
+            }
+        } catch (PDOException $exception) {
+            error_log('Cadastro: falha ao verificar o e-mail: ' . $exception->getMessage());
+            Session::flash('error', 'Não foi possível consultar o banco agora. Tente novamente.');
             $this->redirect('/register');
         }
 
-        $emailDomainValue = substr(strrchr($email, '@') ?: '', 1);
-        $emailDomain = function_exists('mb_strtolower')
-            ? mb_strtolower($emailDomainValue, 'UTF-8')
-            : strtolower($emailDomainValue);
-        $roleName = $emailDomain === 'mestre.com' ? 'mestre' : 'player';
+        $roleName = 'player';
         try {
             $roleId = $this->users->ensureRoleId($roleName);
         } catch (Throwable $exception) {
-            error_log('REGISTER: erro ao resolver perfil: ' . $exception->getMessage());
+            error_log('Cadastro: erro ao resolver perfil: ' . $exception->getMessage());
             Session::flash('error', 'Não foi possível preparar a conta. Tente novamente.');
             $this->redirect('/register');
         }
         if ($roleId === null) {
-            error_log('REGISTER: perfil não disponível no banco');
+            error_log('Cadastro: perfil não disponível no banco');
             Session::flash('error', 'Não foi possível preparar a conta. Tente novamente.');
             $this->redirect('/register');
         }
         try {
-            error_log('REGISTER: antes de salvar no banco');
             $userId = $this->users->create($name, $email, $password, $roleId);
         } catch (Throwable $exception) {
-            error_log('REGISTER: erro ao salvar no banco: ' . $exception->getMessage());
+            error_log('Cadastro: erro ao salvar no banco: ' . $exception->getMessage());
             if ($exception instanceof PDOException
                 && (isset($exception->errorInfo[1]) && (int) $exception->errorInfo[1] === 1062)) {
                 Session::flash('error', 'Este e-mail já está cadastrado. Os e-mails são únicos no sistema.');
@@ -109,24 +117,19 @@ final class AuthController extends Controller
             Session::flash('error', 'Não foi possível criar a conta. Tente novamente.');
             $this->redirect('/register');
         }
-        error_log('REGISTER: cadastro realizado');
         try {
             $user = $this->users->find($userId);
         } catch (Throwable $exception) {
-            error_log('REGISTER: conta criada, falha ao recarregar usuário: ' . $exception->getMessage());
+            error_log('Cadastro: conta criada, falha ao recarregar usuário: ' . $exception->getMessage());
             Session::flash('error', 'Conta criada, mas ocorreu uma falha ao iniciar a sessão. Entre novamente.');
             $this->redirect('/login');
         }
         if ($user === null) {
-            error_log('REGISTER: conta criada, usuário não encontrado: ' . $userId);
+            error_log('Cadastro: conta criada, usuário não encontrado: ' . $userId);
             Session::flash('error', 'Conta criada, mas ocorreu uma falha ao iniciar a sessão. Entre novamente.');
             $this->redirect('/login');
         }
         Auth::login($user);
-        if ($roleName === 'mestre') {
-            Session::flash('success', 'Conta de mestre criada. Crie sua mesa no Painel do Mestre.');
-            $this->redirect('/admin');
-        }
         Session::flash('success', 'Conta de jogador criada. Entre em uma campanha usando o convite do mestre.');
         $this->redirect('/player');
     }
@@ -158,13 +161,13 @@ final class AuthController extends Controller
             Session::flash('error', 'Senha atual incorreta.');
             $this->redirect('/profile');
         }
-        $passwordLength = function_exists('mb_strlen') ? mb_strlen($password) : strlen($password);
-        if ($passwordLength < 8 || $password !== $confirmation) {
-            Session::flash('error', 'A nova senha deve ter pelo menos 8 caracteres e coincidir com a confirmação.');
+        if (!User::passwordMeetsPolicy($password) || $password !== $confirmation) {
+            Session::flash('error', 'A nova senha precisa ter pelo menos 8 caracteres, uma letra maiúscula, uma minúscula, um número e coincidir com a confirmação.');
             $this->redirect('/profile');
         }
 
         $this->users->updatePassword((int) Auth::id(), $password);
+        Session::regenerate();
         Session::flash('success', 'Senha alterada.');
         $this->redirect('/profile');
     }

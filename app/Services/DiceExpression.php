@@ -15,7 +15,7 @@ final class DiceExpression
             throw new InvalidArgumentException('A expressão de dados é longa demais.');
         }
 
-        if (!preg_match('/^(\d{1,2})?[dD](4|6|8|10|12|20|100)([+-]\d{1,3})?\s*(adv|dis)?$/', $expression, $matches)) {
+        if (!preg_match('/^(\d{1,3})?[dD](4|6|8|10|12|20|100)([+-]\d{1,3})?\s*(adv|dis)?$/', $expression, $matches)) {
             throw new InvalidArgumentException('Sintaxe inválida. Use formatos como 2d6+3 ou 2d20 adv.');
         }
 
@@ -30,6 +30,9 @@ final class DiceExpression
         }
         if ($count < 1 || $count > 100) {
             throw new InvalidArgumentException('Informe entre 1 e 100 dados.');
+        }
+        if (($mode === 'adv' || $mode === 'dis') && $count !== 2) {
+            throw new InvalidArgumentException('Vantagem (adv) e desvantagem (dis) exigem exatamente 2 dados (ex.: 2d20 adv).');
         }
         if ($modifier < -1000 || $modifier > 1000) {
             throw new InvalidArgumentException('O modificador deve estar entre -1000 e 1000.');

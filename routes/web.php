@@ -51,6 +51,7 @@ $router->post('/admin/players/remove', [AdminPlayerController::class, 'remove'])
 $router->post('/admin/players/invite', [AdminPlayerController::class, 'invite']);
 $router->get('/admin/settings', [AdminSettingsController::class, 'index']);
 $router->post('/admin/settings', [AdminSettingsController::class, 'update']);
+$router->post('/admin/campaign/delete', [AdminSettingsController::class, 'deleteCampaign']);
 $router->get('/player', [PlayerController::class, 'index']);
 $router->get('/player/campaign', [PlayerController::class, 'campaign']);
 $router->post('/player/campaign/create-character', [PlayerController::class, 'createCharacter']);
@@ -59,7 +60,6 @@ $router->get('/api/player/character-status', [PlayerController::class, 'characte
 $router->get('/api/admin/campaign-sync', [AdminCharacterController::class, 'sync']);
 $router->get('/campaign/join', [CampaignInviteController::class, 'form']);
 $router->post('/campaign/join', [CampaignInviteController::class, 'join']);
-$router->post('/admin/factions', [FactionController::class, 'store']);
 $router->get('/roll', [RollController::class, 'index']);
 $router->post('/api/roll', [RollController::class, 'roll']);
 $router->post('/roll/clear', [RollController::class, 'clear']);

@@ -69,28 +69,6 @@ final class AdminCharacterController extends AdminCampaignController
         ], $campaign, 'characters');
     }
 
-    public function create(): void
-    {
-        $campaign = $this->campaignContext(true);
-        $this->validateCsrf();
-        $this->beginInputValidation();
-        $data = $this->validatedCharacter();
-        if ($data === null || $this->inputInvalid) {
-            Session::flash('error', 'Confira os dados, os limites numéricos e a classe/função compatível com a facção.');
-            $this->redirectModule('characters', (int) $campaign['id']);
-        }
-
-        try {
-            (new CampaignCharacter())->create((int) $campaign['id'], $data);
-            Session::flash('success', 'Ficha criada e enviada para aprovação.');
-        } catch (DomainException $exception) {
-            Session::flash('error', $exception->getMessage());
-        } catch (PDOException) {
-            Session::flash('error', 'Não foi possível salvar a ficha; confirme se o jogador já possui uma ficha nesta mesa.');
-        }
-        $this->redirectModule('characters', (int) $campaign['id']);
-    }
-
     public function update(): void
     {
         $campaign = $this->campaignContext(true);
@@ -103,7 +81,7 @@ final class AdminCharacterController extends AdminCampaignController
             $this->redirectModule('characters', (int) $campaign['id']);
         }
         try {
-            $portrait = $this->storePortraitUpload();
+            $portrait = PortraitUploadService::store();
         } catch (Throwable $exception) {
             error_log('Admin character portrait upload failed: ' . $exception::class . ': ' . $exception->getMessage());
             Session::flash('error', 'Não foi possível salvar a foto da ficha.');
@@ -120,9 +98,15 @@ final class AdminCharacterController extends AdminCampaignController
         try {
             $updated = (new CampaignCharacter())->update((int) $campaign['id'], (int) $characterId, $data);
         } catch (DomainException $exception) {
+            if (is_string($portrait)) {
+                PortraitUploadService::delete($portrait);
+            }
             Session::flash('error', $exception->getMessage());
             $this->redirectModule('characters', (int) $campaign['id']);
         } catch (PDOException $exception) {
+            if (is_string($portrait)) {
+                PortraitUploadService::delete($portrait);
+            }
             if (($exception->errorInfo[1] ?? null) !== 1062) {
                 throw $exception;
             }
@@ -130,6 +114,9 @@ final class AdminCharacterController extends AdminCampaignController
             $this->redirectModule('characters', (int) $campaign['id']);
         }
         if (!$updated) {
+            if (is_string($portrait)) {
+                PortraitUploadService::delete($portrait);
+            }
             Session::flash('error', 'Personagem não encontrado nesta mesa.');
             $this->redirectModule('characters', (int) $campaign['id']);
         }
@@ -171,13 +158,17 @@ final class AdminCharacterController extends AdminCampaignController
             Session::flash('error', 'Dados do ferimento inválidos.');
             $this->redirectModule('characters', (int) $campaign['id']);
         }
-        (new CampaignCharacter())->addWound(
-            (int) $campaign['id'],
-            (int) $characterId,
-            (int) Auth::id(),
-            $data
-        );
-        Session::flash('success', 'Ferimento crítico registrado.');
+        try {
+            (new CampaignCharacter())->addWound(
+                (int) $campaign['id'],
+                (int) $characterId,
+                (int) Auth::id(),
+                $data
+            );
+            Session::flash('success', 'Ferimento crítico registrado.');
+        } catch (DomainException $exception) {
+            Session::flash('error', $exception->getMessage());
+        }
         $this->redirectModule('characters', (int) $campaign['id']);
     }
 
@@ -192,13 +183,16 @@ final class AdminCharacterController extends AdminCampaignController
             Session::flash('error', 'Dados do ferimento inválidos.');
             $this->redirectModule('characters', (int) $campaign['id']);
         }
-        (new CampaignCharacter())->updateWound(
+        $updated = (new CampaignCharacter())->updateWound(
             (int) $campaign['id'],
             (int) $characterId,
             (int) $woundId,
             $data
         );
-        Session::flash('success', 'Ferimento crítico atualizado.');
+        Session::flash(
+            $updated ? 'success' : 'error',
+            $updated ? 'Ferimento crítico atualizado.' : 'Ferimento crítico não encontrado nesta mesa.'
+        );
         $this->redirectModule('characters', (int) $campaign['id']);
     }
 
@@ -212,55 +206,16 @@ final class AdminCharacterController extends AdminCampaignController
             Session::flash('error', 'Ferimento inválido.');
             $this->redirectModule('characters', (int) $campaign['id']);
         }
-        (new CampaignCharacter())->removeWound(
+        $removed = (new CampaignCharacter())->removeWound(
             (int) $campaign['id'],
             (int) $characterId,
             (int) $woundId
         );
-        Session::flash('success', 'Ferimento crítico removido.');
+        Session::flash(
+            $removed ? 'success' : 'error',
+            $removed ? 'Ferimento crítico removido.' : 'Ferimento crítico não encontrado nesta mesa.'
+        );
         $this->redirectModule('characters', (int) $campaign['id']);
-    }
-
-    private function storePortraitUpload(): string|false|null
-    {
-        if (!isset($_FILES['portrait']) || !is_array($_FILES['portrait'])) {
-            return null;
-        }
-        $file = $_FILES['portrait'];
-        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-            return null;
-        }
-        if (!isset($file['error'], $file['tmp_name'], $file['size'])
-            || !is_string($file['tmp_name']) || !is_numeric($file['size'])
-            || $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-            return false;
-        }
-        if ((int) $file['size'] < 1 || (int) $file['size'] > 5 * 1024 * 1024) {
-            return false;
-        }
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($file['tmp_name']);
-        $extensionByMime = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-        if (!is_string($mime) || !isset($extensionByMime[$mime])) {
-            return false;
-        }
-        $imageInfo = @getimagesize($file['tmp_name']);
-        if ($imageInfo === false || (int) ($imageInfo[0] ?? 0) < 1 || (int) ($imageInfo[1] ?? 0) < 1
-            || (int) $imageInfo[0] > 8000 || (int) $imageInfo[1] > 8000) {
-            return false;
-        }
-        $filename = bin2hex(random_bytes(16)) . '.' . $extensionByMime[$mime];
-        $directory = BASE_PATH . DIRECTORY_SEPARATOR . 'assets'
-            . DIRECTORY_SEPARATOR . 'uploads'
-            . DIRECTORY_SEPARATOR . 'characters';
-        if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
-            throw new RuntimeException('Não foi possível preparar o armazenamento da foto.');
-        }
-        $destination = $directory . DIRECTORY_SEPARATOR . $filename;
-        if (!move_uploaded_file($file['tmp_name'], $destination)) {
-            throw new RuntimeException('Não foi possível armazenar a foto.');
-        }
-        return APP_BASE . '/assets/uploads/characters/' . $filename;
     }
 
     private function validatedWound(): ?array

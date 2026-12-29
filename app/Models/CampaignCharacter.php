@@ -597,6 +597,9 @@ final class CampaignCharacter
 
     public function addWound(int $campaignId, int $characterId, int $createdBy, array $data): int
     {
+        if (!$this->existsInCampaign($campaignId, $characterId)) {
+            throw new DomainException('Personagem não encontrado nesta mesa.');
+        }
         $statement = Database::connection()->prepare(
             'INSERT INTO character_critical_wounds
              (character_id, campaign_id, description, severity, effects, created_by)

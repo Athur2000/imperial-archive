@@ -32,8 +32,9 @@ $wounds = $wounds ?? [];
     <?php else: ?>
         <section class="command-panel player-character-sheet">
             <div class="command-panel-heading">
-                <?php if (!empty($character['portrait'])): ?>
-                    <img class="player-character-portrait" src="<?= View::escape($character['portrait']) ?>" alt="Foto de <?= View::escape($character['name']) ?>">
+                <?php $portraitUrl = PortraitUploadService::resolveUrl($character['portrait'] ?? null); ?>
+                <?php if ($portraitUrl !== null): ?>
+                    <img class="player-character-portrait" src="<?= View::escape($portraitUrl) ?>" alt="Foto de <?= View::escape($character['name']) ?>">
                 <?php endif ?>
                 <div><p class="eyebrow">Sua ficha</p><h2><?= View::escape($character['name']) ?></h2></div>
                 <span class="approval-<?= View::escape($character['approval_status']) ?>"><?= $character['approval_status'] === 'approved' ? 'Aprovada' : ($character['approval_status'] === 'rejected' ? 'Reprovada' : 'Pendente de aprovação') ?></span>
@@ -45,7 +46,8 @@ $wounds = $wounds ?? [];
                 <p><small>Classe / função</small><strong><?= View::escape($character['role_name'] ?: 'Não informada') ?></strong></p>
                 <p><small>Patente</small><strong><?= View::escape($character['rank_name'] ?: 'Não informada') ?></strong></p>
                 <p><small>Idade</small><strong><?= View::escape($character['age'] ?: 'Não informada') ?></strong></p>
-                <p><small>Condição</small><strong><?= $character['status'] === 'active' ? 'Ativo' : ($character['status'] === 'injured' ? 'Ferido' : ($character['status'] === 'missing' ? 'Desaparecido' : 'Morto')) ?></strong></p>
+                <?php $characterStatus = (string) ($character['status'] ?? 'active'); ?>
+                <p><small>Condição</small><strong><?= $characterStatus === 'active' ? 'Ativo' : ($characterStatus === 'injured' ? 'Ferido' : ($characterStatus === 'missing' ? 'Desaparecido' : 'Morto')) ?></strong></p>
             </div>
             <?php foreach (['backstory' => 'História', 'personality' => 'Personalidade', 'objectives' => 'Objetivos'] as $field => $label): ?>
                 <?php if ($character[$field] !== ''): ?><section class="player-sheet-text"><h3><?= $label ?></h3><p><?= nl2br(View::escape($character[$field])) ?></p></section><?php endif ?>

@@ -7,7 +7,7 @@
             <div class="hero-actions">
                 <a class="button button-gold" href="<?= APP_BASE ?>/factions">Consultar facções</a>
                 <?php if (Auth::check()): ?>
-                    <a class="button button-outline" href="<?= APP_BASE ?>/<?= Auth::hasRole('admin','mestre') ? 'admin' : 'roll' ?>">Acessar o sistema</a>
+                    <a class="button button-outline" href="<?= APP_BASE ?>/<?= Auth::hasRole('admin','mestre') ? 'admin' : 'player' ?>">Acessar o sistema</a>
                 <?php else: ?>
                     <a class="button button-outline" href="<?= APP_BASE ?>/login">Acessar o sistema</a>
                 <?php endif ?>

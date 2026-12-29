@@ -460,6 +460,11 @@ a {
     object-position: center 18%;
 }
 
+.portrait-inquisition-detail {
+    object-fit: cover;
+    object-position: center 28%;
+}
+
 .portrait-custodes {
     object-position: center 12%;
 }
@@ -475,8 +480,8 @@ a {
 
 .portrait-large.portrait-mechanicus-detail,
 .portrait-large.portrait-inquisition-detail {
-    object-fit: contain;
-    object-position: center;
+    object-fit: cover;
+    object-position: center 28%;
 }
 
 .campaign-preview,

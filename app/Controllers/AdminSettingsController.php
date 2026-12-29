@@ -85,4 +85,28 @@ final class AdminSettingsController extends AdminCampaignController
         Session::flash('success', 'Configurações da mesa atualizadas.');
         $this->redirectModule('settings', (int) $campaign['id']);
     }
+
+    public function deleteCampaign(): void
+    {
+        $campaign = $this->campaignContext(true);
+        $this->validateCsrf();
+        $confirmation = $_POST['delete_confirmation'] ?? '';
+        if (!is_string($confirmation) || trim(mb_strtoupper($confirmation)) !== 'EXCLUIR') {
+            Session::flash('error', 'Digite EXCLUIR para confirmar a exclusão da mesa.');
+            $this->redirectModule('settings', (int) $campaign['id']);
+        }
+
+        $deleted = (new Campaign())->deleteOwned(
+            (int) $campaign['id'],
+            (int) Auth::id(),
+            Auth::hasRole('admin')
+        );
+        if (!$deleted) {
+            Session::flash('error', 'Não foi possível excluir esta mesa.');
+            $this->redirectModule('settings', (int) $campaign['id']);
+        }
+
+        Session::flash('success', 'Mesa excluída permanentemente.');
+        $this->redirect('/admin');
+    }
 }

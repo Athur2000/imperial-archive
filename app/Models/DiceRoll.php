@@ -33,7 +33,7 @@ final class DiceRoll
             'SELECT dr.*, u.name AS user_name
              FROM dice_rolls dr
              JOIN users u ON u.id = dr.user_id
-             WHERE dr.visibility = "public" OR dr.user_id = :user_id
+             WHERE dr.campaign_id IS NULL AND (dr.visibility = "public" OR dr.user_id = :user_id)
              ORDER BY dr.rolled_at DESC LIMIT :limit'
         );
         $statement->bindValue('user_id', $userId, PDO::PARAM_INT);
